@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 检查项目明细(指标模板) Mapper 映射文件：namespace 对应 CheckItemDetailedMapper 接口 -->
+<mapper namespace="com.neusoft.tijiancms.mapper.CheckItemDetailedMapper">
+
+    <!-- 查询指定检查项目下的全部指标模板(名称/单位/参考范围/类型/备注)，生成报告模板时逐条复制到 CIDETAILEDREPORT 表 -->
+    <select id="selectCheckItemDetailedByCiId" resultType="com.neusoft.tijiancms.po.CheckItemDetailed">
+        SELECT CDID, NAME, UNIT, MINRANGE, MAXRANGE, NORMALVALUE, NORMALVALUESTRING, TYPE, CIID, REMARKS
+        FROM CHECKITEMDETAILED
+        <!-- 按检查项目ID过滤，取出该项目全部指标模板；#{} 预编译占位符传参，防止 SQL 注入 -->
+        WHERE CIID = #{ciId}
+        <!-- 按模板ID升序，保证生成报告明细的顺序稳定 -->
+        ORDER BY CDID
+    </select>
+
+</mapper>

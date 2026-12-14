@@ -1,0 +1,21 @@
+server:
+  port: 8083                              # 后端服务监听端口：管理端前端(tijiancmsfront)的所有请求都发到 http://localhost:8083
+
+spring:
+  datasource:                             # 数据源配置（Spring Boot 默认使用 HikariCP 高性能连接池管理数据库连接）
+    driver-class-name: com.mysql.cj.jdbc.Driver   # MySQL 8.x 的 JDBC 驱动类（cj 是新一代驱动包）
+    url: jdbc:mysql://localhost:3306/tijian?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    # ↑ 连接地址说明：
+    #   localhost:3306/tijian —— 本机 MySQL 的 tijian 库
+    #   useUnicode + characterEncoding=utf8 —— 保证中文数据不乱码
+    #   useSSL=false —— 本地开发不启用 SSL 加密连接
+    #   serverTimezone=Asia/Shanghai —— 指定时区，避免 8.x 驱动的时区报错和时间偏差
+    username: root                        # 数据库登录用户名（教学项目直接用 root，实际项目应使用权限受限的专用账号）
+    password: ${DB_PASSWORD:change_me}   # 从环境变量读取，勿在仓库内写真实口令
+  jackson:                                # Jackson：Spring MVC 默认的 JSON 序列化框架（对象 <-> JSON 转换）
+    date-format: yyyy-MM-dd               # Date 类型序列化为 JSON 时只输出"年-月-日"（如订单预约日期）
+    time-zone: GMT+8                      # 时区设为东八区（北京时间），避免序列化后日期差一天
+
+mybatis:                                  # MyBatis 框架配置（SQL 写在 XML 文件中，接口动态代理执行）
+  mapper-locations: classpath:mapper/*.xml  # 告诉 MyBatis 去 resources/mapper 目录加载全部 *Mapper.xml（SQL 所在文件）
+  type-aliases-package: com.neusoft.tijiancms.po  # 实体类别名扫描包：XML 中 resultType 可直接写短类名（如 Orders），不必写全限定名

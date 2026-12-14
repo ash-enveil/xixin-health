@@ -1,0 +1,108 @@
+
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- =====================================================================
+     MyBatis SQL 映射文件 —— 体检预约订单表(orders)操作（系统核心）
+     =====================================================================
+     1. namespace 对应 OrdersMapper 接口，id 对应接口方法名
+     2. <resultMap> 自定义结果映射 + <association> 对象关联：
+        订单查询是"orders 连 hospital/setmeal/users 三张表"的宽行结果，
+        通过 association 把医院列(H_HPID...)、套餐列(S_SMID...)、用户列(U_REALNAME...)
+        分别装进 Orders 内部的三个关联对象
+     3. <sql id="xxx"> 抽取可复用的 SQL 片段，<include refid="xxx"/> 引入，避免重复书写
+     4. #{xxx} 预编译占位符防 SQL 注入
+     ===================================================================== -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.tijian.mapper.OrdersMapper">
+
+    <!-- 订单结果映射：前 6 行映射 orders 表自身字段；后 3 个 association 分别把连表查出的
+         医院/套餐/用户列映射到 Orders 对象内部的 hospital/setmeal/users 关联对象 -->
+    <resultMap id="OrdersResultMap" type="com.neusoft.tijian.po.Orders">
+        <id column="ORDERID" property="orderId"/>
+        <result column="ORDERDATE" property="orderDate"/>
+        <result column="USERID" property="userId"/>
+        <result column="HPID" property="hpId"/>
+        <result column="SMID" property="smId"/>
+        <result column="STATE" property="state"/>
+        <!-- 关联对象1：医院信息（H_ 前缀列来自 HOSPITAL 表） -->
+        <association property="hospital" javaType="com.neusoft.tijian.po.Hospital">
+            <id column="H_HPID" property="hpId"/>
+            <result column="H_NAME" property="name"/>
+            <result column="H_PICTURE" property="picture"/>
+            <result column="H_TELEPHONE" property="telephone"/>
+            <result column="H_ADDRESS" property="address"/>
+            <result column="H_BUSINESSHOURS" property="businessHours"/>
+            <result column="H_DEADLINE" property="deadline"/>
+        </association>
+        <!-- 关联对象2：套餐信息（S_ 前缀列来自 SETMEAL 表） -->
+        <association property="setmeal" javaType="com.neusoft.tijian.po.Setmeal">
+            <id column="S_SMID" property="smId"/>
+            <result column="S_NAME" property="name"/>
+            <result column="S_TYPE" property="type"/>
+            <result column="S_PRICE" property="price"/>
+        </association>
+        <!-- 关联对象3：用户（体检人）信息（U_ 前缀列来自 USERS 表） -->
+        <association property="users" javaType="com.neusoft.tijian.po.Users">
+            <id column="USERID" property="userId"/>
+            <result column="U_REALNAME" property="realName"/>
+            <result column="U_SEX" property="sex"/>
+            <result column="U_IDENTITYCARD" property="identityCard"/>
+            <result column="U_BIRTHDAY" property="birthday"/>
+        </association>
+    </resultMap>
+
+    <!-- SQL 片段：连表查询要 SELECT 的所有列（o=订单、h=医院、s=套餐、u=用户，重复列名用 AS 起别名防冲突） -->
+    <sql id="joinColumns">
+        o.ORDERID, o.ORDERDATE, o.USERID, o.HPID, o.SMID, o.STATE,
+        h.HPID AS H_HPID, h.NAME AS H_NAME, h.PICTURE AS H_PICTURE, h.TELEPHONE AS H_TELEPHONE,
+        h.ADDRESS AS H_ADDRESS, h.BUSINESSHOURS AS H_BUSINESSHOURS, h.DEADLINE AS H_DEADLINE,
+        s.SMID AS S_SMID, s.NAME AS S_NAME, s.TYPE AS S_TYPE, s.PRICE AS S_PRICE,
+        u.REALNAME AS U_REALNAME, u.SEX AS U_SEX, u.IDENTITYCARD AS U_IDENTITYCARD, u.BIRTHDAY AS U_BIRTHDAY
+    </sql>
+
+    <!-- SQL 片段：LEFT JOIN 三张关联表；LEFT JOIN 保证订单即使缺少关联数据也照样查出（关联列为 NULL） -->
+    <sql id="joinTables">
+        FROM ORDERS o
+        LEFT JOIN HOSPITAL h ON o.HPID = h.HPID
+        LEFT JOIN SETMEAL s ON o.SMID = s.SMID
+        LEFT JOIN USERS u ON o.USERID = u.USERID
+    </sql>
+
+    <!-- 统计某用户"待体检"(STATE=1)的订单数量：下单前防重复预约校验用 -->
+    <select id="selectUnarchivedCountByUserId" resultType="int">
+        <!-- COUNT(*) 只返回一行一列的数字；#{userId} 预编译占位符防 SQL 注入；STATE=1 即未归档订单 -->
+        SELECT COUNT(*) FROM ORDERS WHERE USERID = #{userId} AND STATE = 1
+    </select>
+
+    <!-- 下单：插入一条预约订单；useGeneratedKeys 让数据库自增的 ORDERID 插入后回填到 orders.orderId 属性 -->
+    <insert id="insertOrders" useGeneratedKeys="true" keyProperty="orderId" keyColumn="ORDERID">
+        <!-- #{xxx} 依次取入参 Orders 对象的同名属性预编译填入，防 SQL 注入 -->
+        INSERT INTO ORDERS (ORDERDATE, USERID, HPID, SMID, STATE)
+        VALUES (#{orderDate}, #{userId}, #{hpId}, #{smId}, #{state})
+    </insert>
+
+    <!-- 查询某用户指定状态的订单列表（三表连查+resultMap 装配关联对象），按预约日期倒序（新的在前） -->
+    <select id="selectOrdersByUserIdAndState" resultMap="OrdersResultMap">
+        <!-- include 引入 SQL 片段：要查的列 + 要连的表 -->
+        SELECT <include refid="joinColumns"/>
+        <include refid="joinTables"/>
+        <!-- #{userId}/#{state} 预编译占位符；state 取值 1=待体检 2=已检完 -->
+        WHERE o.USERID = #{userId} AND o.STATE = #{state}
+        <!-- 倒序排列：预约日期新的在前，同一天按订单号新的在前 -->
+        ORDER BY o.ORDERDATE DESC, o.ORDERID DESC
+    </select>
+
+    <!-- 按订单号查询单个订单详情（三表连查+装配关联对象），订单详情页/查报告前回显用 -->
+    <select id="selectOrdersById" resultMap="OrdersResultMap">
+        SELECT <include refid="joinColumns"/>
+        <include refid="joinTables"/>
+        <!-- #{orderId} 预编译占位符，按订单主键过滤，防 SQL 注入 -->
+        WHERE o.ORDERID = #{orderId}
+    </select>
+
+    <!-- 退订：按订单号删除订单记录（物理删除），返回受影响行数 -->
+    <delete id="deleteOrders">
+        <!-- #{orderId} 预编译占位符，只删主键命中的那一条 -->
+        DELETE FROM ORDERS WHERE ORDERID = #{orderId}
+    </delete>
+
+</mapper>

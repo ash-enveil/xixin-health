@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- =====================================================================
+     MyBatis SQL 映射文件 —— 总检结论表(overall_result)操作
+     =====================================================================
+     1. namespace 对应 OverallResultMapper 接口，id 对应接口方法名
+     2. resultType 直接指向 PO，按列名与属性名自动映射；#{} 预编译防注入
+     ===================================================================== -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.tijian.mapper.OverallResultMapper">
+
+    <!-- 按订单号查询总检结论（标题+详细建议），报告页"总检结论"模块数据源 -->
+    <select id="selectOverallResultByOrderId" resultType="com.neusoft.tijian.po.OverallResult">
+        <!-- 列名与 OverallResult 属性名对应（ORID->orId 等），MyBatis 查询后自动映射 -->
+        SELECT ORID, TITLE, CONTENT, ORDERID
+        FROM OVERALLRESULT
+        <!-- #{orderId} 预编译占位符，取接口入参 orderId，防 SQL 注入 -->
+        WHERE ORDERID = #{orderId}
+        <!-- 按结论编号升序，保证返回顺序稳定 -->
+        ORDER BY ORID
+    </select>
+
+</mapper>

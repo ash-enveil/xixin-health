@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- =====================================================================
+     MyBatis SQL 映射文件 —— 体检套餐表(setmeal)操作
+     =====================================================================
+     1. namespace 对应 SetmealMapper 接口，id 对应接口方法名
+     2. <where>/<if> 动态 SQL：type 有值时按类型过滤，为 null 时查全部套餐
+     3. #{xxx} 预编译占位符防 SQL 注入
+     ===================================================================== -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.tijian.mapper.SetmealMapper">
+
+    <!-- 按套餐类型查询套餐列表：type=1入职/2常规/3慢病/4老年，null 查全部；套餐页 Tab 数据源 -->
+    <select id="selectSetmealByType" resultType="com.neusoft.tijian.po.Setmeal">
+        SELECT SMID, NAME, TYPE, PRICE
+        FROM SETMEAL
+        <!-- <where>：有条件时自动补 WHERE 并去掉多余 AND/OR，无条件时整个省略 -->
+        <where>
+            <!-- <if> 动态标签：type 非 null 才拼接过滤条件，实现"传参就过滤、不传查全部" -->
+            <if test="type != null">
+                TYPE = #{type}
+            </if>
+        </where>
+        <!-- 按套餐编号升序排列，保证列表顺序稳定 -->
+        ORDER BY SMID
+    </select>
+
+    <!-- 按套餐编号查询单个套餐（详情页/下单页回显名称与价格） -->
+    <select id="selectSetmealById" resultType="com.neusoft.tijian.po.Setmeal">
+        SELECT SMID, NAME, TYPE, PRICE
+        FROM SETMEAL
+        <!-- #{smId} 预编译占位符，取接口入参 smId（主键），防 SQL 注入 -->
+        WHERE SMID = #{smId}
+    </select>
+
+</mapper>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 医生 Mapper 映射文件：namespace 对应 DoctorMapper 接口 -->
+<mapper namespace="com.neusoft.tijiancms.mapper.DoctorMapper">
+
+    <!--
+        按工号+密码查询医生（登录校验）
+        resultType：本查询列名(DOCID,DOCCODE...)与 Doctor 属性(驼峰)一致，无需 resultMap；
+        WHERE 条件用 #{} 预编译占位符传参——值作为 PreparedStatement 参数处理，
+        用户输入的特殊字符不会被当作 SQL 语法执行，防止 SQL 注入。
+        查到记录=登录成功(返回医生对象)；查不到=工号或密码错误(MyBatis 返回 null)。
+    -->
+    <select id="selectDoctorByCodeByPass" resultType="com.neusoft.tijiancms.po.Doctor">
+        SELECT DOCID, DOCCODE, REALNAME, PASSWORD, SEX, DEPTNO
+        FROM DOCTOR
+        <!-- 工号+密码精确匹配（登录校验），#{} 预编译占位符传参，防止 SQL 注入 -->
+        WHERE DOCCODE = #{docCode} AND PASSWORD = #{password}
+    </select>
+
+</mapper>

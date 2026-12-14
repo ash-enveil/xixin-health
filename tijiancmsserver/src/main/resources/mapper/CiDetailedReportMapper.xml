@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 检查报告明细 Mapper 映射文件：namespace 对应 CiDetailedReportMapper 接口 -->
+<mapper namespace="com.neusoft.tijiancms.mapper.CiDetailedReportMapper">
+
+    <!-- 插入报告明细：生成报告模板时把指标模板字段复制进来，VALUE(检查值)先置空、ISERROR 置 0，等待医生录入。`VALUE` 加反引号是因为 VALUE 是 MySQL 保留字 -->
+    <insert id="insertCiDetailedReport">
+        INSERT INTO CIDETAILEDREPORT (NAME, UNIT, MINRANGE, MAXRANGE, NORMALVALUE, NORMALVALUESTRING, TYPE, `VALUE`, ISERROR, CIID, ORDERID)
+        <!-- VALUES 全部使用 #{} 预编译占位符传参，防止 SQL 注入 -->
+        VALUES (#{name}, #{unit}, #{minRange}, #{maxRange}, #{normalValue}, #{normalValueString}, #{type}, #{value}, #{isError}, #{ciId}, #{orderId})
+    </insert>
+
+    <!-- 更新报告明细：医生录入检查值后按主键 CIDRID 更新检查值和异常标记(0=正常,1=异常)，只改这两个字段 -->
+    <update id="updateCiDetailedReport">
+        UPDATE CIDETAILEDREPORT
+        <!-- SET 子句只更新检查值和异常标记两列（`VALUE` 是 MySQL 保留字，反引号转义） -->
+        SET `VALUE` = #{value}, ISERROR = #{isError}
+        <!-- 按主键 CIDRID 定位该条明细 -->
+        WHERE CIDRID = #{cidrId}
+    </update>
+
+</mapper>

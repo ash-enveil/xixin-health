@@ -1,0 +1,23 @@
+# Java
+target/
+*.class
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+
+# 前端
+node_modules/
+dist/
+.npm/
+
+# 编辑器/系统
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 日志与本地配置
+logs/
+*.log
+.env
+application-local.yml

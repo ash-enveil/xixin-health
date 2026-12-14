@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- =====================================================================
+     MyBatis SQL 映射文件 —— 体检报告（cir_report 分组 + cidetailed_report 明细）
+     =====================================================================
+     1. namespace 对应 CiReportMapper 接口，id 对应接口方法名
+     2. <resultMap> + <collection> 实现"一对多"映射：连表查询出的多行结果
+        按 cir_id 分组，同一分组的明细行收进 CiReport.ciDetailedReportList，
+        把关系型的"行数据"还原成"分组对象里嵌套明细 List"的树形结构
+     3. 明细列全部用 D_ 前缀别名，避免与主表列名冲突；#{} 预编译防注入
+     ===================================================================== -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.tijian.mapper.CiReportMapper">
+
+    <!-- 报告结果映射：外层映射分组报告(cir_report 表)字段；
+         内层 collection 把连表查出的明细行(d 表)装配进 ciDetailedReportList -->
+    <resultMap id="CiReportResultMap" type="com.neusoft.tijian.po.CiReport">
+        <id column="CIRID" property="cirId"/>
+        <result column="CIID" property="ciId"/>
+        <result column="CINAME" property="ciName"/>
+        <result column="ORDERID" property="orderId"/>
+        <!-- 一对多：一个报告分组下有多条明细指标（按 CIDRID 去重归组） -->
+        <collection property="ciDetailedReportList" ofType="com.neusoft.tijian.po.CiDetailedReport">
+            <id column="CIDRID" property="cidrId"/>
+            <result column="D_NAME" property="name"/>
+            <result column="D_UNIT" property="unit"/>
+            <result column="D_MINRANGE" property="minRange"/>
+            <result column="D_MAXRANGE" property="maxRange"/>
+            <result column="D_NORMALVALUE" property="normalValue"/>
+            <result column="D_NORMALVALUESTRING" property="normalValueString"/>
+            <result column="D_TYPE" property="type"/>
+            <result column="D_VALUE" property="value"/>
+            <result column="D_ISERROR" property="isError"/>
+            <result column="D_CIID" property="ciId"/>
+        </collection>
+    </resultMap>
+
+    <!-- 按订单号查询完整报告：分组表 LEFT JOIN 明细表（一次查出分组+其下所有指标行），
+         WHERE 按订单过滤，ORDER BY 保证分组内明细顺序稳定 -->
+    <select id="selectCiReportByOrderId" resultMap="CiReportResultMap">
+        SELECT
+            <!-- 主表 4 列：映射分组报告（列名与 resultMap 的 column 一致） -->
+            r.CIRID, r.CIID, r.CINAME, r.ORDERID,
+            <!-- 明细 11 列：全部加 D_ 前缀别名，避免与主表列名冲突，resultMap 按 D_ 别名收集 -->
+            d.CIDRID, d.NAME AS D_NAME, d.UNIT AS D_UNIT, d.MINRANGE AS D_MINRANGE, d.MAXRANGE AS D_MAXRANGE,
+            d.NORMALVALUE AS D_NORMALVALUE, d.NORMALVALUESTRING AS D_NORMALVALUESTRING, d.TYPE AS D_TYPE,
+            d.`VALUE` AS D_VALUE, d.ISERROR AS D_ISERROR, d.CIID AS D_CIID
+        FROM CIREPORT r
+        <!-- LEFT JOIN 明细表：关联条件"分组编号=明细的所属报告编号"；无明细的分组也保留（明细列为 NULL） -->
+        LEFT JOIN CIDETAILEDREPORT d ON r.CIRID = d.CIID
+        <!-- #{orderId} 预编译占位符，取接口入参 orderId，防 SQL 注入 -->
+        WHERE r.ORDERID = #{orderId}
+        <!-- 先按分组编号、再按明细编号排序，保证每组内明细顺序稳定 -->
+        ORDER BY r.CIRID, d.CIDRID
+    </select>
+
+</mapper>

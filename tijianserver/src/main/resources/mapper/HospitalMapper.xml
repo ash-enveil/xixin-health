@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- =====================================================================
+     MyBatis SQL 映射文件 —— 医院表(hospital)操作
+     =====================================================================
+     1. namespace 对应 HospitalMapper 接口，id 对应接口方法名
+     2. <where>/<if> 是 MyBatis 动态 SQL 标签：<where> 会在有条件时自动补 WHERE 并去掉多余的 AND/OR，
+        <if test="..."> 只在条件成立时拼接该段 SQL，实现"传参就过滤、不传查全部"
+     3. #{xxx} 预编译占位符防 SQL 注入
+     ===================================================================== -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.tijian.mapper.HospitalMapper">
+
+    <!-- 按状态查询医院列表：state=1 查营业中的医院（列表页用），state 为 null 则查全部；按编号排序保证顺序稳定 -->
+    <select id="selectHospitalByState" resultType="com.neusoft.tijian.po.Hospital">
+        <!-- 列名与 Hospital 属性名一一对应，MyBatis 查询后按列名自动映射到 PO -->
+        SELECT HPID, NAME, PICTURE, TELEPHONE, ADDRESS, BUSINESSHOURS, DEADLINE, RULE, STATE
+        FROM HOSPITAL
+        <!-- <where>：有条件时自动补 WHERE、无条件时省略，并去掉开头多余的 AND/OR -->
+        <where>
+            <!-- <if> 动态标签：仅当 state 属性非 null 时才拼接该条件，实现"传参就过滤、不传查全部" -->
+            <if test="state != null">
+                STATE = #{state}
+            </if>
+        </where>
+        <!-- 按医院编号升序排列，保证每次返回顺序一致 -->
+        ORDER BY HPID
+    </select>
+
+    <!-- 按医院编号查询单个机构详情（详情页/预约页回显用） -->
+    <select id="selectHospitalById" resultType="com.neusoft.tijian.po.Hospital">
+        SELECT HPID, NAME, PICTURE, TELEPHONE, ADDRESS, BUSINESSHOURS, DEADLINE, RULE, STATE
+        FROM HOSPITAL
+        <!-- #{hpId} 预编译占位符，取接口入参 hpId（主键），防 SQL 注入 -->
+        WHERE HPID = #{hpId}
+    </select>
+
+</mapper>

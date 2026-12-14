@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 检查报告 Mapper 映射文件：namespace 对应 CiReportMapper 接口 -->
+<mapper namespace="com.neusoft.tijiancms.mapper.CiReportMapper">
+
+    <!--
+        结果映射 resultMap：报告主表 + 明细表的一对多联表映射
+        <collection>：把 LEFT JOIN 出来的多条明细行"折叠"进
+        CiReport.ciDetailedReportList 集合。MyBatis 按报告主键(CIRID)分组，
+        同一报告的多行明细自动归入同一个 CiReport 对象——
+        一次查询解决"1 张报告 N 条指标"，避免 N+1 次查库。
+        明细列全部加 D_ 前缀别名，避免与主表列名冲突。
+    -->
+    <resultMap id="CiReportResultMap" type="com.neusoft.tijiancms.po.CiReport">
+        <id column="CIRID" property="cirId"/>
+        <result column="CIID" property="ciId"/>
+        <result column="CINAME" property="ciName"/>
+        <result column="ORDERID" property="orderId"/>
+        <!-- 一对多：该报告下的指标明细（名称/单位/参考范围/检查值/是否异常） -->
+        <collection property="ciDetailedReportList" ofType="com.neusoft.tijiancms.po.CiDetailedReport">
+            <id column="CIDRID" property="cidrId"/>
+            <result column="D_NAME" property="name"/>
+            <result column="D_UNIT" property="unit"/>
+            <result column="D_MINRANGE" property="minRange"/>
+            <result column="D_MAXRANGE" property="maxRange"/>
+            <result column="D_NORMALVALUE" property="normalValue"/>
+            <result column="D_NORMALVALUESTRING" property="normalValueString"/>
+            <result column="D_TYPE" property="type"/>
+            <result column="D_VALUE" property="value"/>
+            <result column="D_ISERROR" property="isError"/>
+            <result column="D_CIID" property="ciId"/>
+        </collection>
+    </resultMap>
+
+    <!-- 按订单ID查全部报告(带明细)：报告表 LEFT JOIN 明细表，关联条件 r.CIRID = d.CIID（明细表的 CIID 字段存的是报告主键，历史命名）。某报告暂无明细时 LEFT JOIN 保证报告本身仍能查出 -->
+    <select id="selectCiReportByOrderId" resultMap="CiReportResultMap">
+        SELECT
+            r.CIRID, r.CIID, r.CINAME, r.ORDERID,
+            d.CIDRID, d.NAME AS D_NAME, d.UNIT AS D_UNIT, d.MINRANGE AS D_MINRANGE, d.MAXRANGE AS D_MAXRANGE,
+            d.NORMALVALUE AS D_NORMALVALUE, d.NORMALVALUESTRING AS D_NORMALVALUESTRING, d.TYPE AS D_TYPE,
+            d.`VALUE` AS D_VALUE, d.ISERROR AS D_ISERROR, d.CIID AS D_CIID
+        FROM CIREPORT r
+        <!-- 左连接明细表：明细表的 CIID 列存的是报告主键 CIRID（历史命名），据此建立一对多关联 -->
+        LEFT JOIN CIDETAILEDREPORT d ON r.CIRID = d.CIID
+        <!-- 只查该订单的报告，#{} 预编译占位符传参，防止 SQL 注入 -->
+        WHERE r.ORDERID = #{orderId}
+        <!-- 按报告ID、明细ID升序，保证前端两级表格展示顺序稳定 -->
+        ORDER BY r.CIRID, d.CIDRID
+    </select>
+
+    <!-- 插入报告记录：useGeneratedKeys=true + keyProperty=cirId，插入后数据库自增主键回填到入参对象，供后续插入明细时作为关联字段 -->
+    <insert id="insertCiReport" useGeneratedKeys="true" keyProperty="cirId" keyColumn="CIRID">
+        INSERT INTO CIREPORT (CIID, CINAME, ORDERID)
+        VALUES (#{ciId}, #{ciName}, #{orderId})
+    </insert>
+
+</mapper>

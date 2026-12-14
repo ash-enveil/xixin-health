@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <!-- Spring Boot 官方父工程：统一管理全部依赖的版本号，子项目引依赖不必写 version -->
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.6.4</version>
+        <relativePath/>
+    </parent>
+    <!-- 本项目 Maven 坐标（组ID/构件ID/版本号）：mvn 打包生成 jar 的唯一标识 -->
+    <groupId>com.neusoft</groupId>
+    <artifactId>tijiancmsserver</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>tijiancmsserver</name>
+    <description>tijiancmsserver</description>
+    <properties>
+        <!-- 编译使用的 JDK 版本 -->
+        <java.version>1.8</java.version>
+    </properties>
+    <!-- 依赖下载仓库：国内阿里云镜像，加速 Maven 依赖下载 -->
+    <repositories>
+        <repository>
+            <id>aliyun</id>
+            <url>https://maven.aliyun.com/repository/public</url>
+        </repository>
+    </repositories>
+    <!-- 插件仓库：同样走阿里云镜像，加速 Maven 构建/打包插件下载 -->
+    <pluginRepositories>
+        <pluginRepository>
+            <id>aliyun-plugin</id>
+            <url>https://maven.aliyun.com/repository/public</url>
+        </pluginRepository>
+    </pluginRepositories>
+    <dependencies>
+        <!-- Spring MVC + 内嵌 Tomcat：提供 @RestController 等 Web 能力，前后端分离接口全靠它 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- MyBatis 整合包：让 Mapper 接口 + XML SQL 跑在 Spring 里，并提供数据源(HikariCP)/事务管理 -->
+        <dependency>
+            <groupId>org.mybatis.spring.boot</groupId>
+            <artifactId>mybatis-spring-boot-starter</artifactId>
+            <version>2.2.2</version>
+        </dependency>
+        <!-- MySQL JDBC 驱动：运行期连接数据库用，scope=runtime 表示编译期不需要 -->
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <!-- Spring Boot 打包插件：mvn package 可打出可直接 java -jar 运行的可执行 fat jar -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

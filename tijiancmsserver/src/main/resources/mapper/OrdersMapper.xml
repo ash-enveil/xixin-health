@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    订单 Mapper 映射文件（MyBatis SQL 全部集中写在 XML 里，与 Java 接口分离）
+    namespace 必须等于 Mapper 接口的全限定名，MyBatis 据此把 XML 里的
+    <select>/<update> 等 id 与接口方法一一绑定（动态代理调用）。
+-->
+<mapper namespace="com.neusoft.tijiancms.mapper.OrdersMapper">
+
+    <!--
+        结果映射 resultMap：把连表查询的列映射到 Orders 对象
+        1. <id>/<result>：主键列、普通列 → Orders 自身属性（列名大写与属性驼峰一一对应）；
+        2. <association>：一对一关联映射。一条订单只属于一个用户/医院/套餐，
+           SQL 里 LEFT JOIN 带出的列通过别名(U_前缀/H_前缀/S_前缀)区分来源，
+           分别装配进 users、hospital、setmeal 三个关联对象，
+           这样一次查询就能同时拿到 订单+用户+医院+套餐 信息，避免多次查库。
+    -->
+    <resultMap id="OrdersResultMap" type="com.neusoft.tijiancms.po.Orders">
+        <id column="ORDERID" property="orderId"/>
+        <result column="ORDERDATE" property="orderDate"/>
+        <result column="USERID" property="userId"/>
+        <result column="HPID" property="hpId"/>
+        <result column="SMID" property="smId"/>
+        <result column="STATE" property="state"/>
+        <!-- 一对一：下单用户（只取姓名、性别，供列表页显示） -->
+        <association property="users" javaType="com.neusoft.tijiancms.po.Users">
+            <id column="USERID" property="userId"/>
+            <result column="U_REALNAME" property="realName"/>
+            <result column="U_SEX" property="sex"/>
+        </association>
+        <!-- 一对一：体检医院（只取医院名称） -->
+        <association property="hospital" javaType="com.neusoft.tijiancms.po.Hospital">
+            <id column="H_HPID" property="hpId"/>
+            <result column="H_NAME" property="name"/>
+        </association>
+        <!-- 一对一：体检套餐（取名称、价格） -->
+        <association property="setmeal" javaType="com.neusoft.tijiancms.po.Setmeal">
+            <id column="S_SMID" property="smId"/>
+            <result column="S_NAME" property="name"/>
+            <result column="S_PRICE" property="price"/>
+        </association>
+    </resultMap>
+
+    <!-- 公共 SQL 片段①：查询列清单。o=订单表 / u=用户表 / h=医院表 / s=套餐表，关联列用别名区分，供 <include> 复用 -->
+    <sql id="joinColumns">
+        o.ORDERID, o.ORDERDATE, o.USERID, o.HPID, o.SMID, o.STATE,
+        u.REALNAME AS U_REALNAME, u.SEX AS U_SEX,
+        h.HPID AS H_HPID, h.NAME AS H_NAME,
+        s.SMID AS S_SMID, s.NAME AS S_NAME, s.PRICE AS S_PRICE
+    </sql>
+
+    <!-- 公共 SQL 片段②：连表关系。用 LEFT JOIN 保证"订单永远能查出来"，即使关联的用户/医院/套餐数据缺失也不会丢订单 -->
+    <sql id="joinTables">
+        FROM ORDERS o
+        LEFT JOIN USERS u ON o.USERID = u.USERID
+        LEFT JOIN HOSPITAL h ON o.HPID = h.HPID
+        LEFT JOIN SETMEAL s ON o.SMID = s.SMID
+    </sql>
+
+    <!--
+        公共 SQL 片段③：动态查询条件（评审重点——按手机号/姓名模糊查询的实现）
+        <where>：只有当内部至少有一个条件成立时才输出 WHERE，并自动去掉开头多余的 AND；
+        <if test="...">：条件为可选——前端传了该字段(非null且非空串)才拼接对应条件，
+        一个条件都没传时就查全表。手机号/姓名用 LIKE CONCAT('%',#{...},'%') 两边模糊匹配；
+        所有取值都用 #{} 预编译占位符传参，防止 SQL 注入。
+        注意：手机号条件查的是 o.USERID，因为本系统中"用户ID=注册手机号"。
+    -->
+    <sql id="queryCondition">
+        <where>
+            <!-- 按手机号模糊查询：USERID 即手机号，如查 "138" 会命中所有含 138 的手机号 -->
+            <if test="dto.phoneNum != null and dto.phoneNum != ''">
+                AND o.USERID LIKE CONCAT('%', #{dto.phoneNum}, '%')
+            </if>
+            <!-- 按用户姓名模糊查询 -->
+            <if test="dto.realName != null and dto.realName != ''">
+                AND u.REALNAME LIKE CONCAT('%', #{dto.realName}, '%')
+            </if>
+            <!-- 按性别精确查询：1=男，2=女 -->
+            <if test="dto.sex != null">
+                AND u.SEX = #{dto.sex}
+            </if>
+            <!-- 按套餐精确查询（下拉框选中的套餐ID） -->
+            <if test="dto.smId != null">
+                AND o.SMID = #{dto.smId}
+            </if>
+            <!-- 预约日期区间：起始日（&gt;= 是 XML 中 ">" 的转义写法，XML 里 > 必须写成 &gt;） -->
+            <if test="dto.beginDate != null and dto.beginDate != ''">
+                AND o.ORDERDATE &gt;= #{dto.beginDate}
+            </if>
+            <!-- 预约日期区间：截止日（&lt;= 即 "<="） -->
+            <if test="dto.endDate != null and dto.endDate != ''">
+                AND o.ORDERDATE &lt;= #{dto.endDate}
+            </if>
+            <!-- 按订单状态精确查询：1=待体检，2=已完成 -->
+            <if test="dto.state != null">
+                AND o.STATE = #{dto.state}
+            </if>
+        </where>
+    </sql>
+
+    <!-- 分页查询订单列表：复用三个 SQL 片段拼出完整查询，按订单ID倒序（最新在前），LIMIT 起始行,每页条数 实现物理分页 -->
+    <select id="selectOrders" resultMap="OrdersResultMap">
+        SELECT <include refid="joinColumns"/>
+        <include refid="joinTables"/>
+        <include refid="queryCondition"/>
+        ORDER BY o.ORDERID DESC
+        LIMIT #{offset}, #{dto.pageSize}
+    </select>
+
+    <!-- 统计符合条件的总条数（与 selectOrders 用同一套条件），total 供前端分页组件计算页数 -->
+    <select id="selectOrdersCount" resultType="long">
+        SELECT COUNT(*)
+        <include refid="joinTables"/>
+        <include refid="queryCondition"/>
+    </select>
+
+    <!-- 按订单ID查详情（带用户/医院/套餐信息），订单详情页/生成报告模板时使用 -->
+    <select id="selectOrdersById" resultMap="OrdersResultMap">
+        SELECT <include refid="joinColumns"/>
+        <include refid="joinTables"/>
+        WHERE o.ORDERID = #{orderId}
+    </select>
+
+    <!-- 更新订单状态：报告归档时把 STATE 从 1(待体检) 改为 2(已完成) -->
+    <update id="updateOrdersState">
+        UPDATE ORDERS SET STATE = #{state} WHERE ORDERID = #{orderId}
+    </update>
+
+</mapper>

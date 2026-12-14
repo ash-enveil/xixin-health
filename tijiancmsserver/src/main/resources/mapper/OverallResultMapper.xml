@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 总检结果 Mapper 映射文件：namespace 对应 OverallResultMapper 接口，提供总检结论的完整增删改查 -->
+<mapper namespace="com.neusoft.tijiancms.mapper.OverallResultMapper">
+
+    <!-- 按订单ID查询全部总检结论（一条订单可有多条结论），按主键排序保证展示顺序稳定 -->
+    <select id="selectOverallResultByOrderId" resultType="com.neusoft.tijiancms.po.OverallResult">
+        SELECT ORID, TITLE, CONTENT, ORDERID
+        FROM OVERALLRESULT
+        <!-- 按订单ID过滤，#{} 预编译占位符传参，防止 SQL 注入 -->
+        WHERE ORDERID = #{orderId}
+        <!-- 按主键升序，保证结论展示顺序稳定 -->
+        ORDER BY ORID
+    </select>
+
+    <!-- 新增总检结论：useGeneratedKeys=true 把自增主键 ORID 回填到入参对象 orId 属性 -->
+    <insert id="insertOverallResult" useGeneratedKeys="true" keyProperty="orId" keyColumn="ORID">
+        INSERT INTO OVERALLRESULT (TITLE, CONTENT, ORDERID)
+        VALUES (#{title}, #{content}, #{orderId})
+    </insert>
+
+    <!-- 修改总检结论：按主键 ORID 更新标题和内容 -->
+    <update id="updateOverallResult">
+        UPDATE OVERALLRESULT
+        <!-- SET 子句只更新标题、内容两列，#{} 传参防注入 -->
+        SET TITLE = #{title}, CONTENT = #{content}
+        <!-- 按主键 ORID 定位要修改的记录 -->
+        WHERE ORID = #{orId}
+    </update>
+
+    <!-- 删除总检结论：按主键 ORID 物理删除 -->
+    <delete id="deleteOverallResult">
+        DELETE FROM OVERALLRESULT WHERE ORID = #{orId}
+    </delete>
+
+</mapper>

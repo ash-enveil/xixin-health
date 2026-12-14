@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- =====================================================================
+     Maven 项目对象模型(POM)文件 —— 声明本项目的坐标、JDK 版本和所有依赖
+     Maven 会根据这里的依赖声明，自动从阿里云镜像仓库下载 jar 包并管理版本
+     ===================================================================== -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <!-- POM 模型版本，Maven 2/3 固定为 4.0.0 -->
+    <modelVersion>4.0.0</modelVersion>
+    <!-- 继承 spring-boot-starter-parent：统一管理 Spring Boot 全家桶依赖的版本号，
+         子项目引依赖时大多不用再写 version，避免版本冲突 -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.6.4</version>
+        <relativePath/>
+    </parent>
+    <!-- 本项目的坐标：组织名 com.neusoft + 项目名 tijianserver + 版本号 -->
+    <groupId>com.neusoft</groupId>
+    <artifactId>tijianserver</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>tijianserver</name>
+    <description>tijianserver</description>
+    <!-- 全局属性：使用 JDK 1.8 编译（注意 2.6.4 的 Spring Boot 最低要求就是 Java 8） -->
+    <properties>
+        <java.version>1.8</java.version>
+    </properties>
+    <!-- 依赖下载仓库：配置阿里云 Maven 镜像，国内下载速度快 -->
+    <repositories>
+        <repository>
+            <id>aliyun</id>
+            <url>https://maven.aliyun.com/repository/public</url>
+        </repository>
+    </repositories>
+    <!-- Maven 插件下载仓库（同样走阿里云镜像加速） -->
+    <pluginRepositories>
+        <pluginRepository>
+            <id>aliyun-plugin</id>
+            <url>https://maven.aliyun.com/repository/public</url>
+        </pluginRepository>
+    </pluginRepositories>
+    <dependencies>
+        <!-- Spring Boot Web 启动器：内嵌 Tomcat 服务器 + Spring MVC 框架 + JSON 序列化(Jackson)，
+             有了它才能写 @RestController 接口对外提供 HTTP 服务 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- MyBatis 整合 Spring Boot 启动器：让我们能用 Mapper 接口 + XML 的方式操作数据库，
+             并自动配置 SqlSessionFactory、开启 Mapper 接口扫描 -->
+        <dependency>
+            <groupId>org.mybatis.spring.boot</groupId>
+            <artifactId>mybatis-spring-boot-starter</artifactId>
+            <version>2.2.2</version>
+        </dependency>
+        <!-- MySQL 官方 JDBC 驱动：真正负责与 MySQL 数据库建立连接、发送 SQL；
+             scope=runtime 表示只在运行时需要，编译期代码不直接使用它的类 -->
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <!-- Spring Boot 打包插件：执行 mvn package 时把项目打成可直接 java -jar 运行的可执行 jar -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

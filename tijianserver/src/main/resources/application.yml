@@ -1,0 +1,41 @@
+# =====================================================================
+# 熙心健康体检预约系统 —— 用户端后端(tijianserver)核心配置文件
+# ---------------------------------------------------------------------
+# 说明：
+# 1. Spring Boot 启动时会自动加载 src/main/resources 下的 application.yml，
+#    把里面的配置项注入到 Spring 容器（约定大于配置，不需要写任何代码去读取）。
+# 2. 本项目是手机 H5 前端(tijianfront)的后端服务，所有接口都通过 HTTP 访问。
+# 3. 缩进在 yml 中表示层级关系，同一层级的缩进必须完全一致，冒号后必须有一个空格。
+# =====================================================================
+
+# ------------------------ 内嵌 Web 服务器配置 ------------------------
+server:
+  port: 8080                 # Tomcat 监听端口：后端启动后访问 http://localhost:8080/接口路径；H5 前端的所有 ajax 请求都发往该端口
+
+# ------------------------ Spring 框架相关配置 ------------------------
+spring:
+  # ---------------------- 数据源配置（连接 MySQL 数据库）----------------------
+  datasource:
+    # JDBC 驱动类全名：com.mysql.cj.jdbc.Driver 是 MySQL 8.x 新驱动（cj 表示 Connector/J 新版本包名），
+    # Spring Boot 检测到 classpath 中有 mysql 驱动 + 有 datasource 配置后，默认使用 HikariCP 高性能连接池管理数据库连接
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 数据库连接 URL：jdbc:mysql://主机:端口/库名?参数
+    #   useUnicode=true&characterEncoding=utf8 —— 使用 UTF-8 编码，保证中文数据（医院名、报告内容等）不乱码
+    #   useSSL=false —— 本地开发不启用 SSL 加密连接，避免控制台出现 SSL 警告
+    #   serverTimezone=Asia/Shanghai —— 指定时区为东八区，防止日期时间字段（如预约日期 ordersDate）相差 8 小时
+    url: jdbc:mysql://localhost:3306/tijian?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root           # 数据库登录用户名（本地 root 账号，仅用于课程演示，生产环境应使用权限受限的账号）
+    password: ${DB_PASSWORD:change_me}   # 从环境变量读取，勿在仓库内写真实口令
+  # ---------------------- Jackson 序列化配置（对象转 JSON 的格式）----------------------
+  jackson:
+    date-format: yyyy-MM-dd  # 后端返回 JSON 时，Date 类型字段（如预约日期、报告日期）统一格式化为 "年-月-日"，前端直接显示
+    time-zone: GMT+8         # Jackson 序列化使用的时区为东八区，与上面的数据库时区保持一致，避免日期偏差一天
+
+# ------------------------ MyBatis 持久层框架配置 ------------------------
+mybatis:
+  # SQL 映射文件位置：classpath:mapper/*.xml 表示去 resources/mapper 目录下加载所有 *Mapper.xml，
+  # 这些 XML 里写的就是操作各张表的 SQL 语句（如查询医院、插入订单等）
+  mapper-locations: classpath:mapper/*.xml
+  # 实体类别名扫描包：com.neusoft.tijian.po 包下的类（Users、Hospital、Orders 等）在 XML 里可以直接写类名首字母小写（如 resultType="users"），
+  # 不用写全限定类名 com.neusoft.tijian.po.Users，简化 SQL 映射文件的书写
+  type-aliases-package: com.neusoft.tijian.po

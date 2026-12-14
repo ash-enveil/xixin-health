@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 体检套餐 Mapper 映射文件：namespace 对应 SetmealMapper 接口 -->
+<mapper namespace="com.neusoft.tijiancms.mapper.SetmealMapper">
+
+    <!-- 查询全部体检套餐(不做筛选、不分页)，供订单查询页"套餐下拉框"填充选项 -->
+    <select id="selectSetmeal" resultType="com.neusoft.tijiancms.po.Setmeal">
+        SELECT SMID, NAME, TYPE, PRICE
+        FROM SETMEAL
+        <!-- 按套餐ID升序，保证下拉框选项顺序稳定 -->
+        ORDER BY SMID
+    </select>
+
+</mapper>
